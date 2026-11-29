@@ -46,7 +46,7 @@ dev = [
     "pytest-cov>=5",
     "pytest-socket>=0.7",
     "langchain-tests>=1.2.0,<2; python_version >= '3.11'",
-    "ruff==0.14.6",
+    "ruff==0.17.6",
     "mypy>=1.13",
     "twine>=6",
 ]
