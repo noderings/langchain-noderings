@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langchain-noderings"
+version = "0.0.0"
+description = "LangChain tools for NodeRings: search the hosting marketplace, order and manage virtual machines, DNS and SSH keys from an agent."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "NodeRings", email = "partners@noderings.com" }]
+keywords = ["langchain", "langgraph", "noderings", "agents", "llm-tools", "vps", "cloud", "dns"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Systems Administration",
+    "Typing :: Typed",
+]
+dependencies = [
+    "noderings>=0.1.0,<0.2",
+    "langchain-core>=1.4.7,<2",
+]
+
+[project.urls]
+Homepage = "https://noderings.com"
+Documentation = "https://github.com/noderings/langchain-noderings/blob/main/docs/noderings.md"
+Repository = "https://github.com/noderings/langchain-noderings"
+Issues = "https://github.com/noderings/langchain-noderings/issues"
+Changelog = "https://github.com/noderings/langchain-noderings/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=5",
+    "pytest-socket>=0.7",
+    "langchain-tests>=1.2.0,<2; python_version >= '3.11'",
+    "ruff==0.14.6",
+    "mypy>=1.13",
+    "twine>=6",
+]
+examples = [
+    "langchain>=1.5,<2; python_version >= '3.11'",
+    "langgraph>=1.2,<2; python_version >= '3.11'",
+]
+
+[tool.uv]
+default-groups = ["dev", "examples"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "docs", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langchain_noderings"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["live: calls the real NodeRings API (needs NODERINGS_TOKEN)"]
+addopts = "-m 'not live'"
+
+[tool.coverage.run]
+source = ["langchain_noderings"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF022", "UP007", "UP040"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src/langchain_noderings", "examples"]

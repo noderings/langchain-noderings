@@ -1,0 +1,55 @@
+name: live
+
+# Tests against the production NodeRings API. Needs the NODERINGS_TOKEN secret;
+# creates only a throwaway SSH key and DNS zone and deletes them again. The
+# billed virtual machine test runs only when started by hand with "billed"
+# ticked (and the NODERINGS_TEST_PLAN_ID / NODERINGS_TEST_REGION_ID variables set).
+on:
+  schedule:
+    - cron: "50 3 * * *"
+  workflow_dispatch:
+    inputs:
+      billed:
+        description: Also create and delete a virtual machine (billed per hour)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    name: Live API
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODERINGS_TOKEN: ${{ secrets.NODERINGS_TOKEN }}
+      NODERINGS_TEST_PLAN_ID: ${{ vars.NODERINGS_TEST_PLAN_ID }}
+      NODERINGS_TEST_REGION_ID: ${{ vars.NODERINGS_TEST_REGION_ID }}
+      NODERINGS_TEST_BILLED: ${{ inputs.billed && '1' || '' }}
+    steps:
+      - name: Check the token is set
+        id: token
+        run: |
+          if [ -z "$NODERINGS_TOKEN" ]; then
+            echo "::notice title=Live tests skipped::Set the NODERINGS_TOKEN secret to run them."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.ok == 'true'
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: steps.token.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+      - if: steps.token.outputs.ok == 'true'
+        run: uv sync --locked
+      - if: steps.token.outputs.ok == 'true'
+        run: uv run pytest tests/integration_tests -m live -v
