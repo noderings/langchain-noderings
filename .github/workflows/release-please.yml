@@ -2,8 +2,8 @@ name: release-please
 
 # Keeps one open release pull request that collects the Conventional Commits
 # merged since the last release into CHANGELOG.md and picks the next version.
-# The pull request also bumps the version in pyproject.toml and
-# src/langchain_noderings/_version.py. Merging it pushes the vX.Y.Z tag and a
+# The pull request also bumps the version in
+# src/langchain_noderings/_version.py (pyproject.toml reads it from there). Merging it pushes the vX.Y.Z tag and a
 # draft GitHub release; the tag starts release.yml, which builds the package,
 # publishes it to PyPI and then publishes the GitHub release.
 #

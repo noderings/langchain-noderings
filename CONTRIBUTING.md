@@ -67,8 +67,8 @@ actions weekly.
 ## Releasing
 
 1. Merge pull requests into `main`. release-please (`.github/workflows/release-please.yml`, using the
-   organization's release bot GitHub App) keeps a pull request named `chore: release X.Y.Z` up to date. It bumps
-   `pyproject.toml` and `src/langchain_noderings/_version.py` and writes `CHANGELOG.md`.
+   organization's release bot GitHub App) keeps a pull request named `chore: release X.Y.Z` up to date. It bumps the
+   version in `src/langchain_noderings/_version.py` (hatch reads it from there) and writes `CHANGELOG.md`.
 2. Merge that pull request when you want to release. release-please pushes the tag `vX.Y.Z` and creates a draft
    GitHub release.
 3. The tag starts `.github/workflows/release.yml`, which:
