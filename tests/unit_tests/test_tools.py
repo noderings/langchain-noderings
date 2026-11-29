@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import KEY_ID, PLAN_ID, PUBLIC_KEY, REGION_ID, TOKEN, VM2_ID, VM_ID, ZONE_ID, FakeAPI, vm
+from conftest import KEY_ID, PLAN_ID, PUBLIC_KEY, REGION_ID, SEARCH_RESULT, TOKEN, VM2_ID, VM_ID, ZONE_ID, FakeAPI, vm
 
 from langchain_noderings import TOOL_NAMES, NodeRingsToolkit
 
@@ -457,3 +457,68 @@ def test_toolkit_without_token_builds(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(tools) == 12
     out = tools[0].invoke({"query": "x"})
     assert out.startswith("NodeRings error: The NodeRings token is missing")
+
+
+def _search(api: FakeAPI, results: list[dict[str, Any]], applied: str = "BILLING_TYPE_USAGE") -> None:
+    parsed = {"minVcpus": 2, "minRamGb": 4, "filterCity": "Amsterdam", "filterCountry": "Netherlands"}
+    body = {"results": results, "totalCount": len(results), "appliedBillingType": applied, "parsedQuery": parsed}
+    api.on("POST", "/v1/marketplace/search", body)
+
+
+def test_search_flags_plans_that_do_not_match_the_query(tools: dict[str, Any], api: FakeAPI) -> None:
+    # The API drops its parsed filters when nothing matches and returns other plans.
+    other = {**SEARCH_RESULT, "regionCity": "Ashburn", "regionCountry": "United States", "vcpus": 1, "ramGb": 1}
+    _search(api, [other])
+    out = json.loads(tools["noderings_search_plans"].invoke({"query": "2 vcpu 4 GB in Amsterdam"}))
+    assert out["plans"][0]["matches_query"] is False
+    assert "No plan matched every part of the query" in out["note"]
+    assert "billing_type='subscription'" in out["hint"]
+
+
+def test_search_matching_plans_carry_no_note(tools: dict[str, Any], api: FakeAPI) -> None:
+    out = json.loads(tools["noderings_search_plans"].invoke({"query": "2 vcpu 4 GB in amsterdam"}))
+    assert "matches_query" not in out["plans"][0]
+    assert "note" not in out and "hint" not in out
+
+
+def test_search_hint_only_when_billing_type_was_not_chosen(tools: dict[str, Any], api: FakeAPI) -> None:
+    _search(api, [], applied="BILLING_TYPE_SUBSCRIPTION")
+    t = tools["noderings_search_plans"]
+    assert "hint" not in json.loads(t.invoke({"query": "x", "billing_type": "subscription"}))
+    assert "Try billing_type='usage'" in json.loads(t.invoke({"query": "x"}))["hint"]
+
+
+@pytest.mark.parametrize(
+    ("name", "rtype", "value"),
+    [
+        ("_dmarc", "TXT", "v=DMARC1; p=none"),
+        ("sel._domainkey", "TXT", "v=DKIM1; k=rsa; p=" + "A" * 3900),
+        ("_acme-challenge", "TXT", "token"),
+        ("autodiscover", "CNAME", "sel._domainkey.mail.example.net."),
+    ],
+)
+def test_underscore_names_and_long_txt_are_accepted(
+    name: str, rtype: str, value: str, tools: dict[str, Any], api: FakeAPI
+) -> None:
+    out = tools["noderings_upsert_dns_record"].invoke(
+        {"zone_id": ZONE_ID, "name": name, "type": rtype, "values": [value], "confirm": True}
+    )
+    assert '"replaced":false' in out
+    (r,) = api.find("PUT", f"/v1/dns/zones/{ZONE_ID}/records")
+    assert r.body["record"] == {"name": name, "type": rtype, "ttl": 300, "rdata": [value]}
+
+
+def test_create_vm_names_the_missing_id(tools: dict[str, Any], api: FakeAPI) -> None:
+    api.on("POST", "/v1/virtual-machines", {"code": 5, "message": "ssh key not found"}, 404)
+    out = tools["noderings_create_virtual_machine"].invoke(
+        {
+            "hostname": "web-2",
+            "plan_id": PLAN_ID,
+            "region_id": REGION_ID,
+            "distro": "DISTRO_UBUNTU_24_04",
+            "ssh_key_ids": [KEY_ID],
+            "confirm": True,
+        }
+    )
+    assert out.startswith("NodeRings error: Not found: one of the SSH keys, the region or the cloud-init id.")
+    assert "plan" not in out.split(".")[0].replace("cloud-init", "")

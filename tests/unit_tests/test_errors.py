@@ -23,7 +23,12 @@ GET_VM = f"/v1/virtual-machines/{VM_ID}"
         (401, {"code": 16, "message": "bad token " + TOKEN}, "The NodeRings token is missing, invalid or expired"),
         (403, {"code": 7, "message": "no"}, "lacks permission for this action (PERMISSION_DENIED)"),
         (404, {"code": 5, "message": "gone"}, f"Not found: virtual machine {VM_ID}. List the resources first"),
-        (409, {"code": 6, "message": "exists"}, "Another operation on this resource is still running"),
+        (
+            409,
+            {"code": 6, "message": "Domain already hosted."},
+            "Already exists: Domain already hosted. Use the existing",
+        ),
+        (409, {"code": 10, "message": "aborted"}, "Another operation on this resource is still running"),
         (400, {"code": 9, "message": "operation in progress"}, "Another operation on this resource is still running"),
         (
             429,

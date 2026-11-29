@@ -257,6 +257,7 @@ class FakeAPI:
         self.on("POST", "/v1/virtual-machines/[^/]+/snapshots", {"success": True, "snapshot": SNAPSHOT})
         self.on("GET", "/v1/dns/zones", {"zones": [ZONE], "totalCount": 1})
         self.on("POST", "/v1/dns/zones", lambda r: {"zone": {**ZONE, "name": r.body["name"], "delegationOk": False}})
+        self.on("GET", f"/v1/dns/zones/{ZONE_ID}", {"zone": ZONE})
         self.on("GET", f"/v1/dns/zones/{ZONE_ID}/records", lambda r: _record_list(r))
         self.on("PUT", f"/v1/dns/zones/{ZONE_ID}/records", lambda r: r.body["record"])
         self.on("DELETE", f"/v1/dns/zones/{ZONE_ID}/records", {"success": True})

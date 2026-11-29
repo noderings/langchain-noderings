@@ -48,6 +48,9 @@ def _body(exc: BaseException, *, what: str, ident: str) -> str:
         return f"Not found: {target}. List the resources first; do not guess ids."
     if isinstance(exc, QuotaExceededError):
         return f"A plan limit was reached ({exc.reason or 'LIMIT_REACHED'})."
+    if isinstance(exc, APIError) and exc.code.name == "ALREADY_EXISTS":
+        detail = exc.message.strip().rstrip(".") or f"this {what} already exists"
+        return f"Already exists: {detail}. Use the existing one (list them to find it) instead of creating it again."
     if isinstance(exc, ConflictError) or (isinstance(exc, APIError) and exc.is_busy):
         return MSG_BUSY
     if isinstance(exc, RateLimitError):

@@ -311,7 +311,7 @@ def test_system_records_are_refused(tools: dict[str, Any], api: FakeAPI) -> None
         ("AAAA", "203.0.113.1"),
         ("CNAME", "bad host"),
         ("MX", "mx.example.com"),
-        ("TXT", "x" * 256),
+        ("TXT", "x" * 4001),
         ("A", " "),
     ],
 )
@@ -333,7 +333,7 @@ def test_record_type_limited_and_ttl_range(tools: dict[str, Any], api: FakeAPI) 
     assert api.requests == []
 
 
-@pytest.mark.parametrize("zone", ["localhost", "203.0.113.1", "-bad.com", "a..com", "exa mple.com"])
+@pytest.mark.parametrize("zone", ["localhost", "203.0.113.1", "-bad.com", "a..com", "exa mple.com", "_bad.com"])
 def test_zone_names_are_apex_domains(zone: str, tools: dict[str, Any], api: FakeAPI) -> None:
     out = tools["noderings_create_dns_zone"].invoke({"name": zone, "confirm": True})
     assert "invalid arguments" in out
@@ -375,3 +375,27 @@ def test_tag_needs_something_to_do(tools: dict[str, Any], api: FakeAPI) -> None:
     out = tools["noderings_tag_virtual_machine"].invoke({"vm_id": VM_ID, "confirm": True})
     assert "at least one tag" in out
     assert api.requests == []
+
+
+@pytest.mark.parametrize("name", ["www.example.com", "WWW.Example.COM.", "www"])
+def test_full_hostname_cannot_bypass_overwrite_check(name: str, tools: dict[str, Any], api: FakeAPI) -> None:
+    out = tools["noderings_upsert_dns_record"].invoke(
+        {"zone_id": ZONE_ID, "name": name, "type": "A", "values": ["203.0.113.99"], "confirm": True}
+    )
+    assert out.lower().startswith("refused, nothing was changed: a a record named 'www' already exists")
+    assert api.writes() == []
+
+
+def test_full_hostname_is_sent_relative(tools: dict[str, Any], api: FakeAPI) -> None:
+    t = tools["noderings_upsert_dns_record"]
+    t.invoke({"zone_id": ZONE_ID, "name": "api.example.com.", "type": "A", "values": ["203.0.113.5"], "confirm": True})
+    t.invoke({"zone_id": ZONE_ID, "name": "example.com", "type": "AAAA", "values": ["2001:db8::5"], "confirm": True})
+    t.invoke({"zone_id": ZONE_ID, "name": "a.b", "type": "A", "values": ["203.0.113.6"], "confirm": True})
+    names = [r.body["record"]["name"] for r in api.find("PUT", f"/v1/dns/zones/{ZONE_ID}/records")]
+    assert names == ["api", "@", "a.b"]
+    out = tools["noderings_delete_dns_record"].invoke(
+        {"zone_id": ZONE_ID, "name": "www.example.com", "type": "A", "confirm": True}
+    )
+    assert '"deleted"' in out
+    (d,) = api.find("DELETE", f"/v1/dns/zones/{ZONE_ID}/records")
+    assert d.params["name"] == "www"
