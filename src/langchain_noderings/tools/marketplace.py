@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar, Literal
 
+from noderings import models as m
 from pydantic import BaseModel, Field
 
 from .. import _format as f
@@ -26,6 +27,22 @@ class SearchPlansInput(BaseModel):
         default=None, description="Only monthly subscription plans or only hourly usage-billed plans."
     )
     limit: int = Field(default=10, ge=1, le=50, description="Most plans to return (1-50).")
+
+
+def _matches(p: dict[str, Any], q: m.MarketplaceSearchParsedQuery) -> bool:
+    """Whether a formatted search result satisfies the filters the API parsed from the query."""
+
+    def same(have: Any, want: str | None) -> bool:
+        return not want or str(have or "").casefold() == want.casefold()
+
+    return (
+        same(p.get("city"), q.filter_city)
+        and same(p.get("country"), q.filter_country)
+        and same(p.get("plan_code"), q.filter_plan_code)
+        and (p.get("vcpus") or 0) >= (q.min_vcpus or 0)
+        and (p.get("ram_gb") or 0) >= (q.min_ram_gb or 0)
+        and (p.get("disk_gb") or 0) >= (q.min_disk_gb or 0)
+    )
 
 
 class NodeRingsSearchPlansTool(NodeRingsBaseTool):
@@ -52,6 +69,22 @@ class NodeRingsSearchPlansTool(NodeRingsBaseTool):
         out = f.capped((f.search_result(x) for x in r.results), "plans", limit, r.total_count)
         q = r.parsed_query
         if q is not None:
+            # When nothing matches, the API drops the parsed filters and returns other plans without saying so.
+            missed = [p for p in out["plans"] if not _matches(p, q)]
+            for p in missed:
+                p["matches_query"] = False
+            if missed:
+                out["note"] = (
+                    "No plan matched every part of the query (see understood_as). Plans with matches_query=false "
+                    "are other plans, not what was asked for: say so to the user instead of offering them as a match."
+                )
+            if a.billing_type is None and (missed or not out["plans"]):
+                out["hint"] = (
+                    "Only hourly (usage) plans were searched. Monthly plans may match: call again with "
+                    "billing_type='subscription'."
+                    if r.applied_billing_type == _BILLING["usage"]
+                    else "Try billing_type='usage' or billing_type='subscription', or a shorter query."
+                )
             out["understood_as"] = {
                 "min_vcpus": q.min_vcpus or None,
                 "min_ram_gb": q.min_ram_gb or None,

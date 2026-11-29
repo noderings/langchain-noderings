@@ -58,7 +58,10 @@ Every tool returns compact JSON with stable keys. For example `noderings_list_vi
   "tags": ["agent-managed"], "created": "2026-11-29T10:00:00Z"}], "total": 1, "truncated": false}
 ```
 
-Lists are capped at `max_list_items` (default 50); `"truncated": true` says more exist. Enum values are short
+Lists are capped at `max_list_items` (default 50); `"truncated": true` says more exist. When no plan matches every
+part of a search, NodeRings returns other plans instead; the tool marks those `"matches_query": false` and adds a
+`note` (and a `hint` to try `billing_type="subscription"`, since a search without a billing type covers hourly
+plans only). Enum values are short
 lower-case words (`started`, `usage`). Errors come back as a message starting with `NodeRings error:` that tells
 the model what to do next.
 

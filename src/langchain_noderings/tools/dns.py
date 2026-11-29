@@ -15,6 +15,9 @@ from .base import CONFIRM_DESCRIPTION, UUID_PATTERN, Api, NodeRingsBaseTool
 from .marketplace import NoInput
 
 _LABEL = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)$")
+# Record names and targets may use underscores (_dmarc, selector._domainkey, _acme-challenge).
+_RECORD_LABEL = re.compile(r"^(?!-)[a-z0-9_-]{1,63}(?<!-)$")
+TXT_MAX_BYTES = 4000
 RecordType = Literal["A", "AAAA", "CNAME", "MX", "TXT"]
 
 
@@ -27,7 +30,7 @@ def _hostname_ok(name: str, *, wildcard: bool = True) -> bool:
     for label in name.split("."):
         if wildcard and label == "*":
             continue
-        if not _LABEL.match(label):
+        if not _RECORD_LABEL.match(label):
             return False
     return True
 
@@ -65,11 +68,11 @@ def check_value(rtype: str, value: str) -> str:
         pri, _, host = v.partition(" ")
         ok = pri.isdigit() and int(pri) <= 65535 and v != "@" and _hostname_ok(host.strip(), wildcard=False)
     elif rtype == "TXT":
-        ok = len(v.encode()) <= 255 and all(ord(ch) >= 32 or ch == "\t" for ch in v)
+        ok = len(v.encode()) <= TXT_MAX_BYTES and all(ord(ch) >= 32 or ch == "\t" for ch in v)
     if not ok:
         raise ValueError(
             "a value does not fit the record type: use IPv4 for A, IPv6 for AAAA, a hostname for CNAME, "
-            "'priority hostname' for MX, or printable text up to 255 bytes for TXT"
+            "'priority hostname' for MX, or printable text up to 4000 bytes for TXT"
         )
     return v
 
@@ -155,12 +158,29 @@ class NodeRingsListDNSRecordsTool(NodeRingsBaseTool):
 
     async def _invoke(self, api: Api, a: ListDNSRecordsInput) -> str:
         limit = self.policy.max_list_items
-        name = a.name.strip() if a.name else None
+        name = await _relative(api, a.zone_id, a.name) if a.name else None
         rtype = a.type.strip().upper() if a.type else None
         rows, total = await api.collect(
             lambda c: c.dns_record.list_dns_records_all(a.zone_id, name=name, type=rtype), limit
         )
         return self.out(f.capped((f.dns_record(r) for r in rows), "records", limit, total))
+
+
+async def _relative(api: Api, zone_id: str, name: str) -> str:
+    """``name`` relative to the zone: 'www.example.com' becomes 'www' and 'example.com' becomes '@'.
+
+    The API stores names this way, so the overwrite and delete checks must compare the same form.
+    """
+    n = name.strip().rstrip(".")
+    if n == "@" or "." not in n:
+        return n
+    r = await api.call(lambda c: c.dns_zone.get_dns_zone(zone_id))
+    zone = (r.zone.name if r.zone else "").lower().rstrip(".")
+    if zone and n.lower() == zone:
+        return "@"
+    if zone and n.lower().endswith("." + zone):
+        return n[: -len(zone) - 1]
+    return n
 
 
 async def _existing(api: Api, zone_id: str, name: str, rtype: str) -> list[m.DNSRecord]:
@@ -213,6 +233,7 @@ class NodeRingsUpsertDNSRecordTool(NodeRingsBaseTool):
 
     async def _invoke(self, api: Api, a: UpsertDNSRecordInput) -> str:
         self.require_confirm(a)
+        a.name = await _relative(api, a.zone_id, a.name)
         existing = await _existing(api, a.zone_id, a.name, a.type)
         if any(r.system for r in existing):
             raise RefusedError("this record is managed by NodeRings and cannot be changed.")
@@ -266,6 +287,7 @@ class NodeRingsDeleteDNSRecordTool(NodeRingsBaseTool):
 
     async def _invoke(self, api: Api, a: DeleteDNSRecordInput) -> str:
         self.require_confirm(a)
+        a.name = await _relative(api, a.zone_id, a.name)
         existing = await _existing(api, a.zone_id, a.name, a.type)
         if not existing:
             raise RefusedError(f"no {a.type} record named '{a.name}' exists in this zone.")

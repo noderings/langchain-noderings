@@ -5,11 +5,13 @@ from __future__ import annotations
 import re
 from typing import Any, ClassVar, Literal
 
-from noderings import WaitTimeoutError
+from langchain_core.tools import ToolException
+from noderings import NotFoundError, WaitTimeoutError
 from noderings import models as m
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .. import _format as f
+from .._errors import PREFIX
 from .._safety import RefusedError, ToolKind
 from .base import CONFIRM_DESCRIPTION, UUID_PATTERN, Api, NodeRingsBaseTool, check_tags
 
@@ -168,7 +170,14 @@ class NodeRingsCreateVirtualMachineTool(NodeRingsBaseTool):
         cost = f.plan_cost(plan)
         if (d := self.dry("POST", "/v1/virtual-machines", body, cost=cost)) is not None:
             return d
-        r = await api.call(lambda c: c.virtual_machine.create_virtual_machine(**body))
+        try:
+            r = await api.call(lambda c: c.virtual_machine.create_virtual_machine(**body))
+        except NotFoundError:
+            # The plan was just read, so the missing id is another one in the body.
+            raise ToolException(
+                f"{PREFIX}Not found: one of the SSH keys, the region or the cloud-init id. List them with "
+                "noderings_list_ssh_keys or noderings_get_plan; do not guess ids. No VM was ordered."
+            ) from None
         vm = r.virtual_machine
         if vm is None:  # pragma: no cover - the API always returns the machine
             return self.out({"created": True, "cost": cost})

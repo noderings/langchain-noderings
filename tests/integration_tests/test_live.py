@@ -99,6 +99,12 @@ def test_dns_zone_and_record_round_trip() -> None:
         # The same name and type again is refused without allow_overwrite...
         refused = t["noderings_upsert_dns_record"].invoke({**rec, "values": ["203.0.113.11"]})
         assert "already exists" in refused
+        # The full hostname names the same record (the API stores it relative to the zone).
+        refused = t["noderings_upsert_dns_record"].invoke({**rec, "name": f"www.{name}.", "values": ["203.0.113.11"]})
+        assert "already exists" in refused
+        # Creating the zone again says it exists rather than "try again".
+        dup = t["noderings_create_dns_zone"].invoke({"name": name, "confirm": True})
+        assert "Already exists" in dup
         # ...and replaces the record with it.
         out = _ok(t["noderings_upsert_dns_record"].invoke({**rec, "values": ["203.0.113.11"], "allow_overwrite": True}))
         assert out["replaced"] is True
@@ -106,12 +112,17 @@ def test_dns_zone_and_record_round_trip() -> None:
         assert [r["values"] for r in listed["records"] if r["name"] == "www"] == [["203.0.113.11"]]
         for rtype, values in [
             ("AAAA", ["2001:db8::10"]),
-            ("TXT", ["hello"]),
+            ("TXT", ["hello", "v=DKIM1; k=rsa; p=" + "M" * 392]),
             ("MX", ["10 mail.example.com"]),
             ("CNAME", ["www.example.com"]),
         ]:
             label = "alias" if rtype == "CNAME" else "rec"
             _ok(t["noderings_upsert_dns_record"].invoke({**rec, "name": label, "type": rtype, "values": values}))
+        _ok(
+            t["noderings_upsert_dns_record"].invoke(
+                {**rec, "name": "_dmarc", "type": "TXT", "values": ["v=DMARC1; p=none"]}
+            )
+        )
         _ok(t["noderings_delete_dns_record"].invoke({"zone_id": zone_id, "name": "www", "type": "A", "confirm": True}))
     finally:
         if zone_id:
