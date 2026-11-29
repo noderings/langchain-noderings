@@ -18,6 +18,8 @@ opt-ins and checks before anything is changed.
 pip install langchain-noderings
 ```
 
+Full guide: <https://docs.noderings.com/docs/client-guides/langchain>
+
 Python 3.10 to 3.14. It installs `noderings` and `langchain-core`; add `langchain` (and a model provider package)
 to build agents.
 
@@ -99,15 +101,15 @@ How an agent orders a server: `noderings_search_plans` (plan_id, region_id, pric
 
 ```python
 toolkit = NodeRingsToolkit(
-    mode="read_only",          # "read_only" (default) or "read_write"
-    allow_destructive=False,   # delete/reinstall tools also need this
-    include=None,              # only these tool names
-    exclude=None,              # never these tool names
-    vm_tag_scope=None,         # e.g. "agent-managed"
-    dry_run=False,             # describe write calls instead of making them
+    mode="read_only",  # "read_only" (default) or "read_write"
+    allow_destructive=False,  # delete/reinstall tools also need this
+    include=None,  # only these tool names
+    exclude=None,  # never these tool names
+    vm_tag_scope=None,  # e.g. "agent-managed"
+    dry_run=False,  # describe write calls instead of making them
     max_list_items=50,
 )
-toolkit.write_tool_names()        # for HumanInTheLoopMiddleware
+toolkit.write_tool_names()  # for HumanInTheLoopMiddleware
 toolkit.destructive_tool_names()
 ```
 
@@ -178,7 +180,14 @@ agent = create_agent(
 
 config = {"configurable": {"thread_id": "demo-1"}}
 result = agent.invoke(
-    {"messages": [{"role": "user", "content": "Find the cheapest 2 vCPU server in Amsterdam and order it as web-1 with my 'laptop' SSH key."}]},
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": "Find the cheapest 2 vCPU server in Amsterdam and order it as web-1 with my 'laptop' SSH key.",
+            }
+        ]
+    },
     config,
 )
 # result["__interrupt__"] holds the pending noderings_create_virtual_machine call. Show it to the user, then:
@@ -203,6 +212,7 @@ SDK for those.
 
 ## Links
 
+- LangChain guide: <https://docs.noderings.com/docs/client-guides/langchain>
 - Usage guide: [docs/noderings.md](docs/noderings.md)
 - NodeRings docs: <https://docs.noderings.com>
 - Python SDK: <https://github.com/noderings/noderings-python>

@@ -57,10 +57,10 @@ To let an agent make changes:
 
 ```python
 toolkit = NodeRingsToolkit(
-    mode="read_write",            # add create, power, tag, snapshot and DNS tools
-    allow_destructive=False,      # True also adds delete and reinstall tools
-    vm_tag_scope="agent-managed", # only touch VMs with this tag; new VMs get it
-    dry_run=False,                # True: describe write calls instead of making them
+    mode="read_write",  # add create, power, tag, snapshot and DNS tools
+    allow_destructive=False,  # True also adds delete and reinstall tools
+    vm_tag_scope="agent-managed",  # only touch VMs with this tag; new VMs get it
+    dry_run=False,  # True: describe write calls instead of making them
 )
 ```
 
@@ -103,7 +103,14 @@ from langchain.agents import create_agent
 
 agent = create_agent(model="provider:model-name", tools=NodeRingsToolkit().get_tools())
 result = agent.invoke(
-    {"messages": [{"role": "user", "content": "Which of my servers are stopped, and what would a 4 GB plan in Amsterdam cost?"}]}
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": "Which of my servers are stopped, and what would a 4 GB plan in Amsterdam cost?",
+            }
+        ]
+    }
 )
 print(result["messages"][-1].content)
 ```
@@ -128,7 +135,9 @@ agent = create_agent(
     checkpointer=InMemorySaver(),
 )
 config = {"configurable": {"thread_id": "1"}}
-result = agent.invoke({"messages": [{"role": "user", "content": "Order the cheapest 2 vCPU server in Amsterdam as web-1."}]}, config)
+result = agent.invoke(
+    {"messages": [{"role": "user", "content": "Order the cheapest 2 vCPU server in Amsterdam as web-1."}]}, config
+)
 # Inspect result["__interrupt__"], then approve or reject:
 agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)
 ```

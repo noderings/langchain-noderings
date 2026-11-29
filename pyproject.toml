@@ -34,7 +34,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://noderings.com"
-Documentation = "https://github.com/noderings/langchain-noderings/blob/main/docs/noderings.md"
+Documentation = "https://docs.noderings.com/docs/client-guides/langchain"
 Repository = "https://github.com/noderings/langchain-noderings"
 Issues = "https://github.com/noderings/langchain-noderings/issues"
 Changelog = "https://github.com/noderings/langchain-noderings/blob/main/CHANGELOG.md"
@@ -46,7 +46,7 @@ dev = [
     "pytest-cov>=5",
     "pytest-socket>=0.7",
     "langchain-tests>=1.2.0,<2; python_version >= '3.11'",
-    "ruff==0.14.6",
+    "ruff==0.17.6",
     "mypy>=1.13",
     "twine>=6",
 ]
