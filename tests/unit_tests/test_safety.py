@@ -7,7 +7,19 @@ import json
 from typing import Any
 
 import pytest
-from conftest import KEY_ID, OTHER_REGION, PLAN_ID, PUBLIC_KEY, REGION_ID, VM2_ID, VM_ID, ZONE_ID, FakeAPI
+from conftest import (
+    KEY_ID,
+    ORDER_ID,
+    OTHER_REGION,
+    PLAN_ID,
+    PUBLIC_KEY,
+    REGION_ID,
+    TERMS,
+    VM2_ID,
+    VM_ID,
+    ZONE_ID,
+    FakeAPI,
+)
 
 from langchain_noderings import TOOL_NAMES, NodeRingsToolkit
 
@@ -24,6 +36,14 @@ READ = {
     "noderings_list_dns_zones",
     "noderings_list_dns_records",
     "noderings_get_account",
+    "noderings_search_domains",
+    "noderings_check_domains",
+    "noderings_list_tld_prices",
+    "noderings_list_domains",
+    "noderings_get_domain",
+    "noderings_list_domain_events",
+    "noderings_list_domain_contacts",
+    "noderings_get_domain_order",
 }
 DESTRUCTIVE = {
     "noderings_delete_virtual_machine",
@@ -59,6 +79,18 @@ WRITE_ARGS: dict[str, dict[str, Any]] = {
     "noderings_delete_virtual_machine": {"vm_id": VM_ID, "confirm_hostname": "web-1"},
     "noderings_delete_dns_record": {"zone_id": ZONE_ID, "name": "www", "type": "A"},
     "noderings_delete_ssh_key": {"ssh_key_id": KEY_ID},
+    "noderings_create_domain_order": {"names": ["example.org"]},
+    "noderings_renew_domain": {"name": "example.com", "years": 2},
+    "noderings_checkout_domain_order": {
+        "order_id": ORDER_ID,
+        "accept_terms_version": TERMS,
+        "mit_consent": True,
+        "expected_total": "12.66",
+    },
+    "noderings_set_domain_nameservers": {"name": "example.com", "nameservers": ["ns1.example.net", "ns2.example.net"]},
+    "noderings_set_domain_auto_renew": {"name": "example.com", "auto_renew": True, "mit_consent": True},
+    "noderings_set_domain_transfer_lock": {"name": "example.com", "locked": True},
+    "noderings_set_domain_dnssec": {"name": "example.com", "mode": "managed"},
 }
 
 

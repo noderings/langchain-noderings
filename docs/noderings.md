@@ -154,8 +154,12 @@ subscription, the subscription is cancelled and a final usage charge is recorded
 | `noderings_list_distros`, `noderings_list_ssh_keys`, `noderings_get_account` | read |
 | `noderings_list_virtual_machines`, `noderings_get_virtual_machine`, `noderings_list_snapshots` | read |
 | `noderings_list_dns_zones`, `noderings_list_dns_records` | read |
+| `noderings_search_domains`, `noderings_check_domains`, `noderings_list_tld_prices`, `noderings_get_domain_order` | read |
+| `noderings_list_domains`, `noderings_get_domain`, `noderings_list_domain_events`, `noderings_list_domain_contacts` | read |
 | `noderings_create_ssh_key`, `noderings_create_virtual_machine`, `noderings_power_virtual_machine` | write |
 | `noderings_tag_virtual_machine`, `noderings_create_snapshot`, `noderings_create_dns_zone`, `noderings_upsert_dns_record` | write |
+| `noderings_create_domain_order`, `noderings_renew_domain`, `noderings_checkout_domain_order` (spends money) | write |
+| `noderings_set_domain_nameservers`, `noderings_set_domain_auto_renew`, `noderings_set_domain_transfer_lock`, `noderings_set_domain_dnssec` | write |
 | `noderings_reinstall_virtual_machine`, `noderings_delete_virtual_machine`, `noderings_delete_dns_record`, `noderings_delete_ssh_key` | destructive |
 
 Not supported by the API: block volumes, load balancers, resizing a running VM, custom image upload, and webhooks.
