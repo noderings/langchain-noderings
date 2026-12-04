@@ -8,7 +8,7 @@
 
 LangChain tools for [NodeRings](https://noderings.com), a hosting marketplace. An agent built with LangChain or
 LangGraph can search Compute Instance (VPS) plans from independent providers, order a virtual machine, power it,
-take snapshots, and manage hosted DNS and SSH keys. The tools are a thin, safe layer over the official
+take snapshots, manage hosted DNS and SSH keys, and search, register and manage domain names. The tools are a thin, safe layer over the official
 [`noderings`](https://github.com/noderings/noderings-python) Python SDK: read-only by default, with several
 opt-ins and checks before anything is changed.
 
@@ -83,6 +83,14 @@ R = read, W = write (needs `mode="read_write"`), D = destructive (also needs `al
 | `noderings_list_dns_zones` | R | Hosted DNS zones with nameservers and delegation state. |
 | `noderings_list_dns_records` | R | Records in a zone, optionally by name and type. |
 | `noderings_get_account` | R | Which organization the token acts for. |
+| `noderings_search_domains` | R | Domain availability with first-year and renewal prices, from names or keywords. |
+| `noderings_check_domains` | R | Live availability and prices of up to 25 exact names. |
+| `noderings_list_tld_prices` | R | Registration, renewal, transfer, restore and privacy prices per extension. |
+| `noderings_list_domains` | R | Registered domains with state, expiry, auto-renew, lock and nameservers. |
+| `noderings_get_domain` | R | One registered domain in detail. |
+| `noderings_list_domain_events` | R | Activity log of one domain. |
+| `noderings_list_domain_contacts` | R | Saved registrant contacts (no phone or address). |
+| `noderings_get_domain_order` | R | A domain order and its per-domain progress. |
 | `noderings_create_ssh_key` | W | Save an SSH **public** key. |
 | `noderings_create_virtual_machine` | W | Order a VM (spends money); optionally wait for its IPs. |
 | `noderings_power_virtual_machine` | W | Start, stop or restart a VM. |
@@ -90,6 +98,13 @@ R = read, W = write (needs `mode="read_write"`), D = destructive (also needs `al
 | `noderings_create_snapshot` | W | Snapshot a VM's disk. |
 | `noderings_create_dns_zone` | W | Create an empty zone for an apex domain. |
 | `noderings_upsert_dns_record` | W | Create an A, AAAA, CNAME, MX or TXT record; replace only with `allow_overwrite`. |
+| `noderings_create_domain_order` | W | Create an unpaid registration order and return the quote with tax and terms. |
+| `noderings_renew_domain` | W | Create an unpaid renewal order and return the quote. |
+| `noderings_checkout_domain_order` | W | Pay a domain order with the saved card (spends money). |
+| `noderings_set_domain_nameservers` | W | NodeRings DNS or 2-13 custom nameservers. |
+| `noderings_set_domain_auto_renew` | W | Turn auto-renew on (needs `mit_consent`) or off. |
+| `noderings_set_domain_transfer_lock` | W | Lock against transfers; unlocking is done in the portal. |
+| `noderings_set_domain_dnssec` | W | DNSSEC managed, custom keys, or off. |
 | `noderings_reinstall_virtual_machine` | D | Reinstall a VM's OS, erasing its disk. |
 | `noderings_delete_virtual_machine` | D | Delete a VM with its snapshots and backups. |
 | `noderings_delete_dns_record` | D | Delete the records with one name and type. |
@@ -99,6 +114,15 @@ How an agent orders a server: `noderings_search_plans` (plan_id, region_id, pric
 (`DISTRO_UBUNTU_24_04`) → `noderings_list_ssh_keys` (or `noderings_create_ssh_key` with a public key) →
 `noderings_create_virtual_machine(..., wait=True)` → the user connects with their own private key, usually
 `ssh root@<ipv4>`. Passwords and private keys are never handled.
+
+How an agent registers a domain: `noderings_search_domains` with keywords taken from the user's sentence →
+`noderings_create_domain_order` (an unpaid order; returns the total with tax, `terms_version`, `terms_url` and,
+when a domain renews automatically, `mit_consent_text`) → the user reads the terms and agrees to the total →
+`noderings_checkout_domain_order` with `accept_terms_version`, `mit_consent` and `expected_total` → poll
+`noderings_get_domain_order`. Domains are paid by card only. Checkout is refused when the total changed. If the card
+needs 3-D Secure, the result is `"status": "requires_portal_verification"` with a `portal_url` where the user
+finishes the purchase; nothing is charged. Auth codes, unlocking a domain and contact changes need the user to
+re-authenticate, so they are done in the NodeRings portal, not by these tools.
 
 ## Safety model
 
@@ -210,7 +234,8 @@ The NodeRings API does not offer these, so the tools do not either:
 - Webhooks or event subscriptions. Waiting is done by polling (`wait=true`).
 
 Not exposed as tools in this version, although the API has them: snapshot restore and delete, backups, Instant
-Apps, firewalls and DNS zone deletion. Use the [`noderings`](https://pypi.org/project/noderings/)
+Apps, firewalls, DNS zone deletion, domain transfers, WHOIS privacy, glue records, contact management and domain
+auth codes. Use the [`noderings`](https://pypi.org/project/noderings/)
 SDK for those.
 
 ## Links

@@ -37,7 +37,25 @@ def message_for(exc: BaseException, *, what: str = "resource", ident: str = "") 
     return PREFIX + _body(exc, what=what, ident=ident)
 
 
+def _error_info(exc: APIError) -> dict[str, str]:
+    for d in exc.details:
+        if str(d.get("@type", "")).endswith("google.rpc.ErrorInfo"):
+            return {str(k): str(v) for k, v in (d.get("metadata") or {}).items()}
+    return {}
+
+
 def _body(exc: BaseException, *, what: str, ident: str) -> str:
+    if isinstance(exc, APIError) and exc.reason == "REQUIRES_PORTAL_VERIFICATION":
+        url = _error_info(exc).get("portal_url") or "the NodeRings portal"
+        return (
+            "The card needs 3-D Secure verification, which only the user can do; nothing was charged. Ask them to "
+            f"finish the purchase at {url}."
+        )
+    if isinstance(exc, APIError) and exc.reason == "REAUTH_REQUIRED":
+        return (
+            "This change needs the user to re-authenticate, which these tools cannot do. Ask the user to make it "
+            "in the NodeRings portal (https://noderings.com/organization/domains)."
+        )
     if isinstance(exc, AuthenticationError):
         return MSG_AUTH
     if isinstance(exc, PermissionDeniedError):
