@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "langchain-noderings"
 dynamic = ["version"]
-description = "LangChain tools for NodeRings: search the hosting marketplace, order and manage virtual machines, DNS, domains and SSH keys from an agent."
+description = "LangChain tools for NodeRings: search the hosting marketplace, order and manage virtual machines, DNS and SSH keys from an agent."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "NodeRings", email = "partners@noderings.com" }]
-keywords = ["langchain", "langgraph", "noderings", "agents", "llm-tools", "vps", "cloud", "dns", "domains"]
+keywords = ["langchain", "langgraph", "noderings", "agents", "llm-tools", "vps", "cloud", "dns"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

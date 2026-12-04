@@ -26,11 +26,6 @@ SNAP_ID = "77777777-7777-4777-8777-777777777777"
 ORG_ID = "88888888-8888-4888-8888-888888888888"
 OTHER_REGION = "99999999-9999-4999-8999-999999999999"
 
-ORDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-CONTACT_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
-CARD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
-TERMS = "2026-12-01"
-
 PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleExampleExampleExampleExampleExample test@example"
 
 
@@ -142,114 +137,6 @@ SNAPSHOT = {
     "operationStatus": "SNAPSHOT_OPERATION_STATUS_COMPLETED",
     "snapshotStatus": "SNAPSHOT_STATUS_ACTIVE",
     "createdAt": "2026-11-29T11:00:00Z",
-}
-
-
-def search_row(name: str, availability: str = "DOMAIN_AVAILABILITY_AVAILABLE") -> dict[str, Any]:
-    return {
-        "name": name,
-        "tld": name.split(".", 1)[1],
-        "availability": availability,
-        "currency": "USD",
-        "firstYearPrice": "10.460000",
-        "renewalPrice": "12.000000",
-        "transferPrice": "10.46",
-        "isPromotion": False,
-        "priceGapWarning": False,
-        "riskTier": "TLD_RISK_TIER_NORMAL",
-    }
-
-
-DOMAIN = {
-    "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    "name": "example.com",
-    "tld": "com",
-    "state": "REGISTERED_DOMAIN_STATE_ACTIVE",
-    "holds": [],
-    "expiresAt": "2027-12-01T00:00:00Z",
-    "renewBy": "2027-11-20T00:00:00Z",
-    "autoRenew": True,
-    "transferLock": True,
-    "whoisPrivacy": False,
-    "nsMode": "DOMAIN_NS_MODE_NODERINGS",
-    "nameservers": ["ans1.example.net", "ans2.example.net"],
-    "dnsZoneId": ZONE_ID,
-    "dnssec": {"mode": "DOMAIN_DNSSEC_MODE_MANAGED", "status": "DOMAIN_DNSSEC_STATUS_ACTIVE", "dsAtParent": True},
-    "renewal": {"currency": "USD", "renewalPrice": "12.00", "maxExtendYears": 9},
-    "registrantContactId": CONTACT_ID,
-    "registrantDisplayName": "Example Org",
-    "verification": {"status": "DOMAIN_VERIFICATION_STATUS_VERIFIED", "email": "owner@example.com"},
-}
-
-CONTACT = {
-    "id": CONTACT_ID,
-    "label": "Main",
-    "firstName": "Ada",
-    "lastName": "Lovelace",
-    "organization": "Example Org",
-    "email": "owner@example.com",
-    "phone": "+31201234567",
-    "street": "Main Street 1",
-    "city": "Amsterdam",
-    "country": "NL",
-    "isDefault": True,
-    "emailVerified": True,
-}
-
-
-def domain_order(
-    state: str = "DOMAIN_ORDER_STATE_QUOTED", kind: str = "DOMAIN_ORDER_ITEM_KIND_REGISTER"
-) -> dict[str, Any]:
-    return {
-        "id": ORDER_ID,
-        "state": state,
-        "currency": "USD",
-        "subtotal": "10.46",
-        "taxAmount": "2.20",
-        "total": "12.66",
-        "termsVersion": TERMS,
-        "items": [
-            {
-                "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-                "kind": kind,
-                "domainName": "example.org",
-                "years": 1,
-                "sellPrice": "10.46",
-                "renewalPrice": "12.00",
-                "lineTotal": "12.66",
-                "autoRenew": True,
-                "state": "DOMAIN_ORDER_ITEM_STATE_PENDING",
-                "stage": "DOMAIN_ORDER_ITEM_STAGE_PENDING",
-            }
-        ],
-    }
-
-
-QUOTE = {
-    "orderId": ORDER_ID,
-    "currency": "USD",
-    "lines": [
-        {
-            "domainName": "example.org",
-            "kind": "DOMAIN_ORDER_ITEM_KIND_REGISTER",
-            "years": 1,
-            "description": "example.org, 1 year",
-            "sellPrice": "10.46",
-            "subtotal": "10.46",
-            "taxAmount": "2.20",
-            "total": "12.66",
-            "renewalPrice": "12.00",
-            "available": True,
-        }
-    ],
-    "subtotal": "10.46",
-    "taxAmount": "2.20",
-    "total": "12.66",
-    "mitConsentRequired": True,
-    "termsVersion": TERMS,
-    "mitConsentText": "I allow NodeRings to charge my card for renewals.",
-    "termsUrl": "/legal/domain-terms",
-    "state": "DOMAIN_ORDER_STATE_QUOTED",
 }
 
 
@@ -375,99 +262,13 @@ class FakeAPI:
         self.on("PUT", f"/v1/dns/zones/{ZONE_ID}/records", lambda r: r.body["record"])
         self.on("DELETE", f"/v1/dns/zones/{ZONE_ID}/records", {"success": True})
         self.on(
-            "POST",
-            "/v1/registrar/search",
-            lambda r: {
-                "query": r.body["query"],
-                "results": [
-                    search_row("evergreencoffee.com"),
-                    search_row("evergreencoffee.io", "DOMAIN_AVAILABILITY_TAKEN"),
-                ],
-            },
-        )
-        self.on("POST", "/v1/registrar/check", lambda r: {"results": [search_row(n) for n in r.body["names"]]})
-        self.on(
-            "GET",
-            "/v1/registrar/tlds",
-            {
-                "tlds": [
-                    {
-                        "tld": "com",
-                        "currency": "USD",
-                        "registerPrice": "10.46",
-                        "renewPrice": "12.00",
-                        "featured": True,
-                    },
-                    {"tld": "io", "currency": "USD", "registerPrice": "39.00", "renewPrice": "59.00"},
-                ],
-                "totalCount": 2,
-            },
-        )
-        self.on("GET", "/v1/registrar/domains", {"domains": [DOMAIN], "totalCount": 1})
-        self.on("GET", "/v1/registrar/domains/[^/]+", DOMAIN)
-        self.on(
-            "GET",
-            "/v1/registrar/domains/[^/]+/events",
-            {
-                "events": [
-                    {
-                        "id": "e1",
-                        "kind": "DOMAIN_EVENT_KIND_REGISTERED",
-                        "summary": "Registered for 1 year",
-                        "actorName": "NodeRings",
-                        "ip": "198.51.100.1",
-                        "createTime": "2026-12-01T10:00:00Z",
-                    }
-                ],
-                "totalCount": 1,
-            },
-        )
-        for action in ("nameservers", "auto-renew", "lock", "dnssec"):
-            self.on("PUT", f"/v1/registrar/domains/[^/]+/{action}", DOMAIN)
-        self.on("POST", "/v1/registrar/domains/[^/]+/renew", domain_order(kind="DOMAIN_ORDER_ITEM_KIND_RENEW"))
-        self.on("GET", "/v1/registrar/contacts", {"contacts": [CONTACT], "totalCount": 1})
-        self.on("POST", "/v1/registrar/orders", domain_order())
-        self.on("GET", f"/v1/registrar/orders/{ORDER_ID}", domain_order())
-        self.on("POST", f"/v1/registrar/orders/{ORDER_ID}/price", QUOTE)
-        self.on(
-            "POST",
-            f"/v1/registrar/orders/{ORDER_ID}/checkout",
-            {
-                "state": "DOMAIN_ORDER_STATE_PROCESSING",
-                "order": domain_order("DOMAIN_ORDER_STATE_PROCESSING"),
-                "paymentIntentId": "pi_123",
-            },
-        )
-        self.on(
-            "GET",
-            "/v1/payment-methods",
-            {
-                "paymentMethods": [
-                    {"id": CARD_ID, "type": "card", "brand": "visa", "last4": "4242", "isDefault": True}
-                ],
-                "totalCount": 1,
-            },
-        )
-        self.on(
             "GET",
             "/v1/organization",
             {"organization": {"id": ORG_ID, "name": "Example Org", "type": "ORGANIZATION_TYPE_CLIENT"}},
         )
 
-    def error(
-        self,
-        method: str,
-        path: str,
-        status: int,
-        message: str = "",
-        reason: str = "",
-        code: int = 0,
-        metadata: dict[str, str] | None = None,
-    ) -> None:
-        info: dict[str, Any] = {"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": reason}
-        if metadata:
-            info["metadata"] = metadata
-        details = [info] if reason else []
+    def error(self, method: str, path: str, status: int, message: str = "", reason: str = "", code: int = 0) -> None:
+        details = [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": reason}] if reason else []
         self.on(method, path, {"code": code, "message": message, "details": details}, status)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -482,8 +283,7 @@ class FakeAPI:
     # --- assertions ---------------------------------------------------------
 
     def writes(self) -> list[Request]:
-        reads = {"/v1/marketplace/search", "/v1/registrar/search", "/v1/registrar/check"}
-        return [r for r in self.requests if r.method != "GET" and r.path not in reads]
+        return [r for r in self.requests if r.method != "GET" and r.path != "/v1/marketplace/search"]
 
     def find(self, method: str, path_re: str) -> list[Request]:
         p = re.compile("^" + path_re + "$")
