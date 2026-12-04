@@ -64,20 +64,6 @@ def test_read_tools() -> None:
         _ok(t["noderings_list_dns_records"].invoke({"zone_id": zones["dns_zones"][0]["id"]}))
 
 
-@pytest.mark.skipif(not os.environ.get("NODERINGS_TEST_DOMAINS"), reason="set NODERINGS_TEST_DOMAINS=1")
-def test_domain_read_tools() -> None:
-    t = _tools()
-    found = _ok(t["noderings_search_domains"].invoke({"keywords": ["langchain noderings live test"]}))
-    assert "domains" in found
-    _ok(t["noderings_list_tld_prices"].invoke({"featured_only": True}))
-    domains = _ok(t["noderings_list_domains"].invoke({}))
-    if domains["domains"]:
-        name = domains["domains"][0]["name"]
-        _ok(t["noderings_get_domain"].invoke({"name": name}))
-        _ok(t["noderings_list_domain_events"].invoke({"name": name}))
-    _ok(t["noderings_list_domain_contacts"].invoke({}))
-
-
 async def test_read_tools_async() -> None:
     t = _tools()
     _ok(await t["noderings_list_distros"].ainvoke({}))

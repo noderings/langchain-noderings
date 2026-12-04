@@ -6,21 +6,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import (
-    KEY_ID,
-    ORDER_ID,
-    PLAN_ID,
-    PUBLIC_KEY,
-    REGION_ID,
-    SEARCH_RESULT,
-    TERMS,
-    TOKEN,
-    VM2_ID,
-    VM_ID,
-    ZONE_ID,
-    FakeAPI,
-    vm,
-)
+from conftest import KEY_ID, PLAN_ID, PUBLIC_KEY, REGION_ID, SEARCH_RESULT, TOKEN, VM2_ID, VM_ID, ZONE_ID, FakeAPI, vm
 
 from langchain_noderings import TOOL_NAMES, NodeRingsToolkit
 
@@ -71,36 +57,12 @@ CALLS: list[tuple[str, dict[str, Any]]] = [
     ("noderings_delete_virtual_machine", {"vm_id": VM_ID, "confirm": True, "confirm_hostname": "web-1"}),
     ("noderings_delete_dns_record", {"zone_id": ZONE_ID, "name": "www", "type": "A", "confirm": True}),
     ("noderings_delete_ssh_key", {"ssh_key_id": KEY_ID, "confirm": True}),
-    ("noderings_search_domains", {"keywords": ["evergreen coffee"]}),
-    ("noderings_check_domains", {"names": ["example.org"]}),
-    ("noderings_list_tld_prices", {}),
-    ("noderings_list_domains", {}),
-    ("noderings_get_domain", {"name": "example.com"}),
-    ("noderings_list_domain_events", {"name": "example.com"}),
-    ("noderings_list_domain_contacts", {}),
-    ("noderings_get_domain_order", {"order_id": ORDER_ID}),
-    ("noderings_create_domain_order", {"names": ["example.org"], "confirm": True}),
-    ("noderings_renew_domain", {"name": "example.com", "confirm": True}),
-    (
-        "noderings_checkout_domain_order",
-        {
-            "order_id": ORDER_ID,
-            "accept_terms_version": TERMS,
-            "mit_consent": True,
-            "expected_total": "12.66",
-            "confirm": True,
-        },
-    ),
-    ("noderings_set_domain_nameservers", {"name": "example.com", "use_noderings_dns": True, "confirm": True}),
-    ("noderings_set_domain_auto_renew", {"name": "example.com", "auto_renew": False, "confirm": True}),
-    ("noderings_set_domain_transfer_lock", {"name": "example.com", "locked": True, "confirm": True}),
-    ("noderings_set_domain_dnssec", {"name": "example.com", "mode": "managed", "confirm": True}),
 ]
 
 
 def test_every_tool_has_a_sample_call() -> None:
     assert sorted(n for n, _ in CALLS) == sorted(TOOL_NAMES)
-    assert len(TOOL_NAMES) == 38
+    assert len(TOOL_NAMES) == 23
 
 
 @pytest.mark.parametrize(("name", "args"), CALLS, ids=[c[0] for c in CALLS])
@@ -492,7 +454,7 @@ def test_standalone_tool_with_token(api: FakeAPI, monkeypatch: pytest.MonkeyPatc
 def test_toolkit_without_token_builds(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NODERINGS_TOKEN", raising=False)
     tools = NodeRingsToolkit().get_tools()
-    assert len(tools) == 20
+    assert len(tools) == 12
     out = tools[0].invoke({"query": "x"})
     assert out.startswith("NodeRings error: The NodeRings token is missing")
 
