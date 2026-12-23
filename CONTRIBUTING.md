@@ -6,10 +6,11 @@ Thanks for helping improve langchain-noderings.
 
 ```sh
 uv sync
-uv run pytest tests/unit_tests --disable-socket --allow-unix-socket --cov
-uv run ruff check . && uv run ruff format --check .
-uv run mypy
+make check   # ruff check, ruff format --check, mypy --strict, the unit tests with coverage, examples compile
+make fmt     # apply Ruff's fixes and formatting
 ```
+
+`make check` is what CI runs. `make hooks` turns on a pre-push hook that runs `make lint`.
 
 The unit tests need no token and no network: a fake API sits behind `httpx.MockTransport`. Coverage must stay at
 85 % or more. LangChain's standard tests (`langchain-tests`) and the agent example test need Python 3.11+; on
