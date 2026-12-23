@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
-      - run: uv run pytest tests/unit_tests --disable-socket --allow-unix-socket --cov --cov-report=term
+      - run: make test
 
   lint:
     name: Lint and types
@@ -44,9 +44,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy --strict
+      # The same target as the local gate: ruff check, ruff format --check and mypy --strict.
+      - run: make lint
 
   package:
     name: Package
@@ -82,7 +81,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv run python -m py_compile examples/*.py
+      - run: make examples
       - name: Examples import
         run: |
           for f in examples/*.py; do uv run python -c "import importlib.util as u, sys; s=u.spec_from_file_location('ex', sys.argv[1]); s.loader.exec_module(u.module_from_spec(s))" "$f"; done
